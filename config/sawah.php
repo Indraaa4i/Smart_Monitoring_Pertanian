@@ -4,6 +4,11 @@ return [
     'interval_minutes' => 30,        // interval normal laporan sensor (dipakai untuk mengelompokkan riwayat)
     'offline_after_minutes' => 90,   // tanpa data lebih lama dari ini = sensor offline
     'history_rows' => 3,
+
+    // Perangkat ESP32: kunci wajib diisi di .env, interval kirim dalam detik.
+    'api_key' => env('SAWAH_API_KEY'),
+    'device_interval' => (int) env('SAWAH_DEVICE_INTERVAL', 60),
+
     'weather' => [
         'base_url' => 'https://api.bmkg.go.id/publik',
         'timeout' => 5,          // detik

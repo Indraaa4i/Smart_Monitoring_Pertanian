@@ -66,3 +66,4 @@ Route::get('/rekomendasi', RekomendasiController::class)
 Route::view('/riwayat', 'pages.Riwayat', [
     'title' => 'Riwayat',
 ])->name('riwayat');
+

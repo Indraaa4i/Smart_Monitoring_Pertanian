@@ -6,23 +6,19 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
+        if (Schema::hasColumn('lahan', 'kode_wilayah')) {
+            return;
+        }
+
         Schema::table('lahan', function (Blueprint $table) {
             $table->string('kode_wilayah', 20)->nullable()->after('lokasi');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('lahan', function (Blueprint $table) {
-            $table->dropColumn('kode_wilayah');
-        });
+        // Sengaja kosong: kolom dimiliki oleh create_lahan_table.
     }
 };

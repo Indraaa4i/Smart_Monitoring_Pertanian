@@ -11,11 +11,22 @@ class DataSensor extends Model
 
     public $timestamps = false;
 
-    protected $fillable = ['lahan_id', 'sensor_id', 'kelembapan', 'ph', 'waktu'];
+    protected $fillable = [
+        'lahan_id', 'sensor_id', 'kelembapan', 'ph',
+        'suhu', 'kelembapan_udara', 'adc_tanah', 'mv_ph', 'waktu',
+    ];
 
     protected function casts(): array
     {
-        return ['kelembapan' => 'float', 'ph' => 'float', 'waktu' => 'datetime'];
+        return [
+            'kelembapan' => 'float',
+            'ph' => 'float',
+            'suhu' => 'float',
+            'kelembapan_udara' => 'float',
+            'adc_tanah' => 'integer',
+            'mv_ph' => 'integer',
+            'waktu' => 'datetime',
+        ];
     }
 
     public function lahan(): BelongsTo

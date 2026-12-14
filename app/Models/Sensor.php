@@ -10,7 +10,7 @@ class Sensor extends Model
 {
     protected $table = 'sensor';
 
-    protected $fillable = ['lahan_id', 'nama_sensor'];
+    protected $fillable = ['lahan_id', 'nama_sensor', 'device_id'];
 
     public function lahan(): BelongsTo
     {
