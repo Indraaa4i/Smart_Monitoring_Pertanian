@@ -3,14 +3,16 @@
 namespace App\Services;
 
 use App\Models\Lahan;
+use App\Models\PhManual;
+use App\Models\Sensor;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Carbon;
 
 /**
  * Data bersama halaman Kondisi Tanah dan Rekomendasi.
  * Label, ikon, skala, dan batas aman dibaca dari config('sawah.sensors').
- * Tabel sensor belum aktif (T4), jadi halaman menampilkan keadaan "sensor belum terhubung".
- * Saat T4/T5 selesai, tambahkan pembacaan nyata di sini (T16).
+ * Kondisi Tanah dibaca dari data_sensor (ESP32, sama seperti Beranda) dan ph_manual (alat tusuk).
  */
 class HalamanTanahService
 {
@@ -92,71 +94,210 @@ class HalamanTanahService
         return rtrim(rtrim(number_format($nilai, 1, ',', '.'), '0'), ',');
     }
 
-    public function dataContohMultiBlok(): array
-{
-    // Data contoh untuk tampilan multi-blok
-    return [
-        'blok' => [
-            [
-                'nama' => 'Blok A',
-                'kelembapan' => 68,
-                'ph' => 6.4,
-                'status' => 'safe',
-                'label_status' => 'Aman',
-                'keterangan' => 'Kondisi ideal',
-                'rekomendasi' => 'Pertahankan kondisi tanah.',
-                'sensor_status' => 'Online · 08.30',
-                'sensor_id' => 'A01 / A02',
-                'waktu' => '08.30 WIB',
-                'online' => true,
-            ],
-            [
-                'nama' => 'Blok B',
-                'kelembapan' => 52,
-                'ph' => 5.3,
-                'status' => 'warning',
-                'label_status' => 'Perhatian',
-                'keterangan' => 'Tanah mulai kering dan asam',
-                'rekomendasi' => 'Periksa aliran air dan kondisi keasaman tanah.',
-                'sensor_status' => 'Online · 08.30',
-                'sensor_id' => 'B01 / B02',
-                'waktu' => '08.30 WIB',
-                'online' => true,
-            ],
-            [
-                'nama' => 'Blok C',
-                'kelembapan' => 38,
-                'ph' => 4.8,
-                'status' => 'danger',
-                'label_status' => 'Bahaya',
-                'keterangan' => 'Tanah kering dan terlalu asam',
-                'rekomendasi' => 'Periksa sensor dan kondisi lahan.',
-                'sensor_status' => 'Terputus · 08.15',
-                'sensor_id' => 'C01 / C02',
-                'waktu' => '08.15 WIB (terakhir)',
-                'online' => false,
-            ],
-        ],
+    // ------------------------------------------------------------------
+    // Kondisi Tanah: dua sisi (barat/timur). Kelembapan dari ESP32,
+    // pH dari pencatatan manual (alat tusuk).
+    // ------------------------------------------------------------------
 
-        'prioritas' => [
-            [
-                'judul' => 'Periksa blok C segera',
-                'deskripsi' => 'Sensor terputus. Periksa kondisi sensor dan lahan.',
-                'status' => 'danger',
-            ],
-            [
-                'judul' => 'Tinjau kondisi blok B',
-                'deskripsi' => 'Kelembapan rendah dan pH mulai asam.',
-                'status' => 'warning',
-            ],
-        ],
+    public const SISI = ['barat' => 'Sisi Barat', 'timur' => 'Sisi Timur'];
 
-        'jumlahAman' => 1,
-        'jumlahPerhatian' => 1,
-        'jumlahBahaya' => 1,
-        'jumlahPerluDitangani' => 2,
-        'tanggal' => '10 Nov 2026 · 08.30 WIB',
-        'periode' => '10 Nov 2026 · 06.30–08.30 WIB',
-    ];
-}
+    private const LABEL_STATUS = ['safe' => 'Aman', 'warning' => 'Perhatian', 'danger' => 'Bahaya'];
+
+    public function dataSisi(Lahan $lahan): array
+    {
+        $sisi = [];
+        $sensorId = [];
+
+        foreach (self::SISI as $kunci => $label) {
+            $deviceId = config("sawah.sisi.$kunci");
+            $sensor = $deviceId ? $lahan->sensor()->where('device_id', $deviceId)->first() : null;
+            $sensorId[$kunci] = $sensor?->id;
+            $sisi[$kunci] = $this->bangunSisi($lahan, $kunci, $label, $sensor);
+        }
+
+        $hitung = collect($sisi)->countBy('status');
+
+        return [
+            'sisi' => array_values($sisi),
+            'prioritas' => $this->prioritas($sisi),
+            'jumlahAman' => $hitung->get('safe', 0),
+            'jumlahPerhatian' => $hitung->get('warning', 0),
+            'jumlahBahaya' => $hitung->get('danger', 0),
+            'jumlahPerluDitangani' => count($sisi) - $hitung->get('safe', 0),
+            'tanggal' => now()->locale('id')->translatedFormat('j M Y · H.i').' WIB',
+            'grafikKelembapan' => $this->grafikKelembapan($lahan, $sensorId),
+            'grafikPh' => $this->grafikPh($lahan),
+            'riwayatPh' => PhManual::where('lahan_id', $lahan->id)->latest('waktu_ukur')->limit(10)->get(),
+            'sisiOpsi' => self::SISI,
+        ];
+    }
+
+    private function bangunSisi(Lahan $lahan, string $kunci, string $label, ?Sensor $sensor): array
+    {
+        $terakhir = $sensor
+            ? $lahan->dataSensor()->where('sensor_id', $sensor->id)->latest('waktu')->first()
+            : null;
+
+        // Aturan offline sama dengan Beranda (DashboardService).
+        $online = $terakhir !== null
+            && $terakhir->waktu->gte(now()->subMinutes((int) config('sawah.offline_after_minutes')));
+
+        $lembap = $terakhir?->kelembapan;
+        $ph = PhManual::where('lahan_id', $lahan->id)->where('sisi', $kunci)->latest('waktu_ukur')->first();
+        $nilaiPh = $ph?->ph;
+
+        $amanL = config('sawah.sensors.kelembapan.safe');
+        $amanP = config('sawah.sensors.ph.safe');
+
+        // 0 = aman, 1 = perhatian, 2 = bahaya, null = belum ada data
+        $levelL = $lembap === null ? null
+            : ($lembap < $amanL['min'] - 20 ? 2 : ($lembap < $amanL['min'] || $lembap > $amanL['max'] ? 1 : 0));
+        $levelP = $nilaiPh === null ? null
+            : ($nilaiPh < $amanP['min'] - 0.5 || $nilaiPh > $amanP['max'] + 0.5 ? 2
+                : ($nilaiPh < $amanP['min'] || $nilaiPh > $amanP['max'] ? 1 : 0));
+
+        $level = $online ? max($levelL ?? 0, $levelP ?? 0) : 2;
+        $status = ['safe', 'warning', 'danger'][$level];
+
+        $masalah = [];
+        $saran = [];
+
+        if (! $online) {
+            $saran[] = $sensor ? 'Periksa sensor dan kondisi lahan.' : 'Daftarkan sensor ESP32 sisi ini di tabel sensor.';
+        }
+        if ($lembap !== null && $lembap < $amanL['min']) {
+            $masalah[] = $lembap < $amanL['min'] - 20 ? 'Tanah sangat kering' : 'Tanah mulai kering';
+            $saran[] = 'Periksa aliran air dan atur pengairan.';
+        } elseif ($lembap !== null && $lembap > $amanL['max']) {
+            $masalah[] = 'Tanah terlalu basah';
+            $saran[] = 'Periksa genangan dan saluran air.';
+        }
+        if ($nilaiPh !== null && $nilaiPh < $amanP['min']) {
+            $masalah[] = $nilaiPh < $amanP['min'] - 0.5 ? 'pH terlalu asam' : 'pH mulai asam';
+            $saran[] = 'Periksa kondisi keasaman tanah.';
+        } elseif ($nilaiPh !== null && $nilaiPh > $amanP['max']) {
+            $masalah[] = 'pH cenderung basa';
+            $saran[] = 'Periksa ulang pH di beberapa titik petak.';
+        }
+        if ($nilaiPh === null) {
+            $saran[] = 'Catat pH tanah dengan alat tusuk.';
+        }
+
+        if ($masalah) {
+            $keterangan = implode(', ', $masalah);
+        } elseif (! $online) {
+            $keterangan = $sensor ? 'Sensor terputus' : 'Sensor belum terdaftar';
+        } else {
+            $keterangan = 'Kondisi ideal';
+            array_unshift($saran, 'Pertahankan kondisi tanah.');
+        }
+
+        $jam = $terakhir ? $terakhir->waktu->format('H.i') : null;
+
+        return [
+            'kunci' => $kunci,
+            'nama' => $label,
+            'kelembapan_teks' => $lembap !== null ? $this->angka($lembap, 0).'%' : '–',
+            'ph_teks' => $nilaiPh !== null ? $this->angka($nilaiPh, 1) : '–',
+            'ph_info' => $ph ? 'Diukur manual · '.$ph->waktu_ukur->format('d/m H.i') : 'Belum dicatat',
+            'status' => $status,
+            'level' => $level,
+            'label_status' => self::LABEL_STATUS[$status],
+            'keterangan' => $keterangan,
+            'rekomendasi' => implode(' ', $saran),
+            'sensor_status' => $online ? 'Online · '.$jam : ($jam ? 'Terputus · '.$jam : 'Belum ada data'),
+            'sensor_id' => $sensor?->device_id ?? config("sawah.sisi.$kunci"),
+            'waktu' => $jam ? $jam.' WIB'.($online ? '' : ' (terakhir)') : 'belum ada data',
+            'online' => $online,
+        ];
+    }
+
+    private function prioritas(array $sisi): array
+    {
+        return collect($sisi)
+            ->where('level', '>', 0)
+            ->sortByDesc('level')
+            ->values()
+            ->map(fn (array $s) => [
+                'judul' => ($s['level'] === 2 ? 'Periksa ' : 'Tinjau kondisi ').strtolower($s['nama']).($s['level'] === 2 ? ' segera' : ''),
+                'deskripsi' => $s['online'] ? $s['keterangan'].'.' : 'Sensor terputus. Periksa kondisi sensor dan lahan.',
+                'status' => $s['status'],
+            ])
+            ->all();
+    }
+
+    private function grafikKelembapan(Lahan $lahan, array $sensorId): array
+    {
+        $seri = [];
+
+        foreach (self::SISI as $kunci => $label) {
+            $seri[$kunci] = $sensorId[$kunci]
+                ? $lahan->dataSensor()->where('sensor_id', $sensorId[$kunci])->latest('waktu')->limit(60)->get()
+                    ->reverse()->map(fn ($r) => [$r->waktu->timestamp, (float) $r->kelembapan])->values()->all()
+                : [];
+        }
+
+        return $this->buatGrafik($seri, 20, 100, 'H.i');
+    }
+
+    private function grafikPh(Lahan $lahan): array
+    {
+        $seri = [];
+
+        foreach (self::SISI as $kunci => $label) {
+            $seri[$kunci] = PhManual::where('lahan_id', $lahan->id)->where('sisi', $kunci)
+                ->latest('waktu_ukur')->limit(20)->get()
+                ->reverse()->map(fn ($r) => [$r->waktu_ukur->timestamp, (float) $r->ph])->values()->all();
+        }
+
+        return $this->buatGrafik($seri, 4, 8, 'd/m');
+    }
+
+    /**
+     * Ubah deret [timestamp, nilai] per sisi menjadi titik SVG (viewBox 500x190,
+     * area plot x 40–480, y 20–160) sesuai kerangka grafik di view.
+     */
+    private function buatGrafik(array $seri, float $yMin, float $yMaks, string $formatLabel): array
+    {
+        $semua = collect($seri)->flatten(1);
+
+        if ($semua->isEmpty()) {
+            return ['ada' => false];
+        }
+
+        $t0 = $semua->min(fn ($p) => $p[0]);
+        $t1 = $semua->max(fn ($p) => $p[0]);
+        $rentang = max(1, $t1 - $t0);
+
+        $garis = [];
+        foreach ($seri as $kunci => $titikAsli) {
+            $titik = array_map(fn ($p) => [
+                round(40 + ($p[0] - $t0) / $rentang * 440, 1),
+                round(160 - (max($yMin, min($yMaks, $p[1])) - $yMin) / ($yMaks - $yMin) * 140, 1),
+            ], $titikAsli);
+
+            $garis[$kunci] = [
+                'points' => implode(' ', array_map(fn ($t) => $t[0].','.$t[1], $titik)),
+                'titik' => $titik,
+            ];
+        }
+
+        $sumbu = [];
+        for ($i = 0; $i < 5; $i++) {
+            $sumbu[] = [
+                'x' => 40 + $i * 110,
+                'label' => Carbon::createFromTimestamp((int) ($t0 + $rentang * $i / 4))->format($formatLabel),
+            ];
+        }
+
+        $awal = Carbon::createFromTimestamp($t0);
+        $akhir = Carbon::createFromTimestamp($t1);
+
+        return [
+            'ada' => true,
+            'garis' => $garis,
+            'sumbu' => $sumbu,
+            'periode' => $awal->format('d/m/Y H.i').' – '.$akhir->format('d/m/Y H.i').' WIB',
+        ];
+    }
 }

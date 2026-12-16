@@ -13,6 +13,10 @@ Route::get('/', DashboardController::class)->name('beranda');
 Route::get('/kondisi-tanah', KondisiTanahController::class)
     ->name('kondisi-tanah');
 
+// Kondisi Tanah > catat pH manual (alat tusuk)
+Route::post('/kondisi-tanah/ph-manual', [KondisiTanahController::class, 'simpanPh'])
+    ->name('kondisi-tanah.ph.store');
+
 // Fase Tanam
 Route::get('/fase-tanam', FaseTanamController::class)
     ->name('fase-tanam');
@@ -66,4 +70,3 @@ Route::get('/rekomendasi', RekomendasiController::class)
 Route::view('/riwayat', 'pages.Riwayat', [
     'title' => 'Riwayat',
 ])->name('riwayat');
-

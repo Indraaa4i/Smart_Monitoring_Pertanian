@@ -9,6 +9,12 @@ return [
     'api_key' => env('SAWAH_API_KEY'),
     'device_interval' => (int) env('SAWAH_DEVICE_INTERVAL', 60),
 
+    // Kondisi Tanah: dua sisi sawah. Nilainya = device_id ESP32 di tabel sensor (harus sama dengan DEVICE_ID di firmware).
+    'sisi' => [
+        'barat' => env('SAWAH_DEVICE_BARAT', 'sawah-a'),
+        'timur' => env('SAWAH_DEVICE_TIMUR', 'sawah-b'),
+    ],
+
     'weather' => [
         'base_url' => 'https://api.bmkg.go.id/publik',
         'timeout' => 5,          // detik

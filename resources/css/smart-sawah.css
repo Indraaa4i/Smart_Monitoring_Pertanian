@@ -449,7 +449,7 @@ a { color: inherit; text-decoration: none; }
 
 .soil-blocks {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
 }
 
@@ -587,7 +587,7 @@ a { color: inherit; text-decoration: none; }
 
 .soil-detail-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 13px;
 }
 
@@ -3021,3 +3021,68 @@ body.modal-terbuka { overflow: hidden; }
         flex: 1 1 auto;
     }
 }
+
+/* ===== Kondisi Tanah: pencatatan pH manual ===== */
+.soil-ph-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.soil-ph-form label {
+    display: grid;
+    gap: 4px;
+    font-size: 12px;
+    color: #718579;
+}
+
+.soil-ph-form input,
+.soil-ph-form select {
+    padding: 9px 10px;
+    border: 1px solid #cfe3d7;
+    border-radius: 8px;
+    background: #fff;
+    color: #183d2d;
+    font: inherit;
+    font-size: 14px;
+}
+
+.soil-ph-form__wide {
+    grid-column: 1 / -1;
+}
+
+.soil-ph-error {
+    margin: 12px 0 0;
+    color: #b42318;
+    font-size: 13px;
+}
+
+.soil-ph-list {
+    width: 100%;
+    margin-top: 18px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.soil-ph-list th {
+    padding: 6px 8px;
+    border-bottom: 1px solid #e3efe7;
+    color: #718579;
+    font-weight: 600;
+    text-align: left;
+}
+
+.soil-ph-list td {
+    padding: 9px 8px;
+    border-bottom: 1px solid #eef5f0;
+}
+
+.soil-chart-note {
+    margin: 8px 0 0;
+    color: #718579;
+    font-size: 11px;
+}
+
+.soil-dot--safe { fill: #12834d; }
+.soil-dot--warning { fill: #ae7000; }
