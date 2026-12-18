@@ -6,7 +6,7 @@
     <title>@yield('title', 'Beranda') · Smart Sawah</title>
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700|plus-jakarta-sans:600,700,800&display=swap" rel="stylesheet">
-    @vite(['resources/css/smart-sawah.css', 'resources/js/smart-sawah.js'])
+    @vite(['resources/css/smart-sawah.css', 'resources/css/smart-sawah-tambahan.css', 'resources/js/smart-sawah.js', 'resources/js/notifikasi.js'])
 </head>
 @php
     $pageTitle = trim((string) View::getSection('page-title'));
@@ -26,5 +26,11 @@
             </main>
         </div>
     </div>
+    @auth
+        {{-- Tumpukan notifikasi (muncul dari kanan atas). Diisi oleh resources/js/notifikasi.js --}}
+        <div class="toast-stack" data-peringatan
+             data-url="{{ route('peringatan', array_filter(['lahan' => isset($lahan) ? $lahan->id : null])) }}"
+             aria-live="polite"></div>
+    @endauth
 </body>
 </html>

@@ -88,7 +88,7 @@
 
         <section class="panel soil-priority-panel">
             <h2 class="panel__title">Prioritas hari ini</h2>
-            <p class="panel__sub">Tindakan per sisi, bukan nilai rata-rata.</p>
+            <p class="panel__sub">Tindakan per sisi</p>
 
             <div class="soil-priority-list">
                 @forelse ($prioritas as $index => $item)

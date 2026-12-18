@@ -99,25 +99,7 @@ class DashboardService
 
     public function phase(Lahan $lahan): ?array
     {
-        if ($lahan->tanggal_tanam === null) {
-            return null;
-        }
-
-        $day = max(1, (int) $lahan->tanggal_tanam->copy()->startOfDay()->diffInDays(today()) + 1);
-        $phases = config('sawah.phases');
-        $start = 1;
-
-        foreach ($phases as $p) {
-            $end = $start + $p['days'] - 1;
-            if ($day <= $end) {
-                return ['label' => $p['label'], 'tip' => $p['tip'], 'day' => $day - $start + 1, 'total' => $p['days']];
-            }
-            $start = $end + 1;
-        }
-
-        $last = end($phases);   // melewati semua fase yang dikonfigurasi
-
-        return ['label' => $last['label'], 'tip' => $last['tip'], 'day' => $last['days'], 'total' => $last['days']];
+        return app(FaseAwalService::class)->status($lahan);
     }
 
     private function history(Lahan $lahan, bool $adaData): array

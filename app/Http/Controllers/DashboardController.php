@@ -10,7 +10,7 @@ class DashboardController extends Controller
 {
     public function __invoke(Request $request, DashboardService $dashboard)
     {
-        // TODO setelah login ada: batasi ke lahan milik petani yang login (auth()->user()->lahan()).
+        // Hanya lahan milik petani yang login (global scope di model Lahan).
         $daftarLahan = Lahan::orderBy('nama_lahan')->get();
         $lahan = $daftarLahan->firstWhere('id', (int) $request->query('lahan')) ?? $daftarLahan->first();
 

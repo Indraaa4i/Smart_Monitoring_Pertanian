@@ -75,6 +75,61 @@ return [
         ],
     ],
 
+    // Notifikasi (toast kanan atas): cek ke server tiap interval_detik; peringatan yang sama
+    // tidak ditampilkan lagi sebelum cooldown_menit lewat (selama masalahnya belum berubah).
+    'peringatan' => [
+        'interval_detik' => 60,
+        'cooldown_menit' => 30,
+    ],
+
+    // Rekomendasi per jenis masalah. Saran umum, bukan takaran: petani tetap memutuskan.
+    'rekomendasi' => [
+        'lembab' => [
+            'judul' => 'Tanah terlalu lembab',
+            'ringkas' => 'Kelembapan di atas batas. Tanah yang terlalu basah bisa mengganggu akar dan memicu penyakit.',
+            'langkah' => [
+                ['judul' => 'Periksa genangan dan saluran air', 'teks' => 'Pastikan air tidak menumpuk di petak dan saluran pembuangan lancar.'],
+                ['judul' => 'Tunda tambahan air', 'teks' => 'Hentikan pengairan sementara sampai kelembapan kembali ke batas.'],
+                ['judul' => 'Atur ketinggian air', 'teks' => 'Buka sebagian pintu air bila petak tergenang berlebihan.'],
+                ['judul' => 'Pantau lagi', 'teks' => 'Cek kembali dalam 1–2 jam, terutama bila baru hujan.'],
+            ],
+            'catatan' => 'Pada tahap tertentu sawah memang perlu tergenang. Sesuaikan dengan tahap tanam dan arahan penyuluh.',
+        ],
+        'kering' => [
+            'judul' => 'Tanah mulai kering',
+            'ringkas' => 'Kelembapan di bawah batas. Tanah yang terlalu kering membuat tanaman kekurangan air.',
+            'langkah' => [
+                ['judul' => 'Periksa tanah langsung', 'teks' => 'Raba atau tusuk tanah di beberapa titik untuk memastikan kondisinya.'],
+                ['judul' => 'Alirkan air bertahap', 'teks' => 'Tambah air sedikit demi sedikit, jangan sekaligus.'],
+                ['judul' => 'Periksa saluran masuk', 'teks' => 'Pastikan aliran air dari saluran irigasi tidak tersumbat.'],
+                ['judul' => 'Pantau lagi', 'teks' => 'Cek kembali dalam 30 menit sampai 1 jam setelah mengairi.'],
+            ],
+            'catatan' => 'Batas kelembapan masih contoh. Sesuaikan dengan jenis tanah dan tahap tanam.',
+        ],
+        'asam' => [
+            'judul' => 'Tanah terlalu asam',
+            'ringkas' => 'pH di bawah batas. Tanah yang terlalu asam bisa menghambat serapan hara oleh tanaman.',
+            'langkah' => [
+                ['judul' => 'Ukur ulang pH', 'teks' => 'Ukur dengan alat tusuk di beberapa titik petak, lalu catat di halaman Kondisi Tanah.'],
+                ['judul' => 'Perbaiki aliran air', 'teks' => 'Pastikan air tidak menggenang lama dan saluran pembuangan lancar.'],
+                ['judul' => 'Tambahkan bahan organik', 'teks' => 'Kompos atau jerami yang sudah lapuk membantu memperbaiki tanah.'],
+                ['judul' => 'Tanyakan ke penyuluh', 'teks' => 'Pengapuran perlu takaran yang tepat. Konsultasikan jenis dan jumlahnya ke penyuluh pertanian.'],
+            ],
+            'catatan' => 'Sensor pH bisa belum akurat. Pastikan dengan alat tusuk sebelum bertindak.',
+        ],
+        'basa' => [
+            'judul' => 'Tanah cenderung basa',
+            'ringkas' => 'pH di atas batas. Tanah yang terlalu basa bisa membuat sebagian hara sulit diserap.',
+            'langkah' => [
+                ['judul' => 'Ukur ulang pH', 'teks' => 'Ukur dengan alat tusuk di beberapa titik petak, lalu catat di halaman Kondisi Tanah.'],
+                ['judul' => 'Periksa sumber air', 'teks' => 'Pastikan air irigasi tidak membawa kapur atau garam berlebih.'],
+                ['judul' => 'Tambahkan bahan organik', 'teks' => 'Kompos atau jerami yang sudah lapuk membantu menyeimbangkan tanah.'],
+                ['judul' => 'Tanyakan ke penyuluh', 'teks' => 'Penanganan tanah basa bergantung kondisi lahan. Konsultasikan ke penyuluh pertanian.'],
+            ],
+            'catatan' => 'Sensor pH bisa belum akurat. Pastikan dengan alat tusuk sebelum bertindak.',
+        ],
+    ],
+
     'halaman' => [
         'sensors' => [
             'kelembapan' => ['sensor' => 'Sensor kelembapan · A01', 'chip' => 'Kelembapan'],

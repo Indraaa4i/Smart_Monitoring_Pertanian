@@ -1,0 +1,78 @@
+/* ===== Login petani ===== */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: var(--bg-shell); }
+.login__card { width: min(100%, 400px); padding: 32px 28px; border-radius: 18px; background: #fff; box-shadow: var(--shadow); }
+.login__brand { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.login__logo { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--green-100); color: var(--green-900); }
+.login__title { font: 700 22px/1.3 var(--font-head); }
+.login__sub { color: var(--muted); font-size: 13px; }
+.login__field { display: grid; gap: 6px; margin-top: 18px; font-size: 13px; font-weight: 600; }
+.login__field input { padding: 12px 14px; border: 1px solid #cfd8d3; border-radius: 10px; background: #fff; color: var(--ink); font: 400 15px var(--font-body); }
+.login__field input:focus-visible { border-color: var(--green-700); outline: 2px solid var(--green-700); outline-offset: 1px; }
+.login__field input[aria-invalid="true"] { border-color: #b42318; }
+.login__error { margin-top: 14px; padding: 10px 12px; border-radius: 10px; background: #fde8e8; color: #b42318; font-size: 13px; }
+.login__ingat { display: flex; align-items: center; gap: 8px; margin-top: 16px; color: var(--muted); font-size: 13px; }
+.login__btn { width: 100%; margin-top: 20px; padding: 13px; border: 0; border-radius: 10px; background: var(--green-700); color: #fff; font: 700 15px var(--font-body); cursor: pointer; transition: background .15s; }
+.login__btn:hover { background: var(--green-900); }
+.login__foot { margin-top: 18px; color: var(--muted); font-size: 12px; text-align: center; }
+
+/* ===== Topbar: akun ===== */
+.topbar__user { display: flex; align-items: center; gap: 10px; margin: 0; }
+.topbar__username { color: var(--muted); font-size: 12px; font-weight: 600; }
+.btn-keluar { padding: 8px 14px; border: 1px solid #cfd8d3; border-radius: 999px; background: #fff; color: var(--green-900); font: 600 12px var(--font-body); cursor: pointer; transition: background .15s; }
+.btn-keluar:hover { background: var(--green-50); }
+
+/* ===== Fase awal tanam ===== */
+.phase__aksi { margin: 4px 0 0; }
+.phase--siap { box-shadow: inset 0 0 0 2px var(--green-700), var(--shadow); }
+.phase--selesai .phase__title { color: var(--green-900); }
+.phase--belum-mulai .phase__title { color: var(--muted); }
+.notice--error { align-items: flex-start; border-color: #f3c1c1; background: #fde8e8; color: #7a1d12; }
+
+/* ===== Rekomendasi: kartu masalah ===== */
+.saran-alert { margin-top: 20px; padding: 16px 18px; border-radius: 14px; border: 1px solid; }
+.saran-alert--warning { border-color: #f0d28a; background: #fff8e6; }
+.saran-alert--danger { border-color: #f1b4b4; background: #fff1f1; }
+.saran-alert__title { font: 700 17px/1.3 var(--font-head); }
+.saran-alert--warning .saran-alert__title { color: #8a5a00; }
+.saran-alert--danger .saran-alert__title { color: #b42318; }
+.saran-alert__pesan { margin-top: 4px; font-size: 14px; font-weight: 600; }
+.saran-alert .saran-card__text { margin-top: 8px; font-size: 13px; }
+.saran-alert__steps { margin-top: 14px; gap: 12px; }
+
+/* ===== Notifikasi (toast kanan atas) ===== */
+.toast-stack {
+    position: fixed; top: 16px; right: 16px; z-index: 1000;
+    display: flex; flex-direction: column; gap: 10px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+}
+.toast {
+    position: relative; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start;
+    padding: 14px 14px 18px 14px; border: 1px solid; border-radius: 14px; overflow: hidden;
+    background: #fff; box-shadow: 0 10px 30px rgba(15, 74, 41, .18);
+    pointer-events: auto;
+    transform: translateX(calc(100% + 32px)); opacity: 0;
+    transition: transform .4s cubic-bezier(.2, .8, .2, 1), opacity .3s ease;
+}
+.toast.is-masuk { transform: translateX(0); opacity: 1; }
+.toast.is-keluar { transform: translateX(calc(100% + 32px)); opacity: 0; }
+.toast--warning { border-color: #f0d28a; background: #fff8e6; --toast-warna: #a16207; }
+.toast--danger { border-color: #f1b4b4; background: #fff1f1; --toast-warna: #b42318; }
+.toast__ikon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #fff; color: var(--toast-warna); }
+.toast__isi { min-width: 0; }
+.toast__judul { color: var(--toast-warna); font: 700 14px/1.35 var(--font-head); }
+.toast__pesan { margin-top: 2px; font-size: 13px; font-weight: 600; }
+.toast__saran { margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+.toast__link { display: inline-block; margin-top: 8px; color: var(--green-900); font-size: 12.5px; font-weight: 700; }
+.toast__link:hover { text-decoration: underline; }
+.toast__tutup { width: 28px; height: 28px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.toast__tutup:hover { background: rgba(0, 0, 0, .06); }
+.toast__waktu { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--toast-warna); opacity: .55; transform-origin: left; animation: toast-waktu var(--durasi, 10s) linear forwards; }
+.toast:hover .toast__waktu, .toast:focus-within .toast__waktu { animation-play-state: paused; }
+@keyframes toast-waktu { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+    .toast { transform: none; transition: opacity .2s ease; }
+    .toast.is-keluar { transform: none; }
+    .toast__waktu { animation: none; display: none; }
+}

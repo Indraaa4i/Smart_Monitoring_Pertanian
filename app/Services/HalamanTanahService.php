@@ -57,25 +57,7 @@ class HalamanTanahService
 
     public function phase(Lahan $lahan): ?array
     {
-        if ($lahan->tanggal_tanam === null) {
-            return null;
-        }
-
-        $day = max(1, (int) $lahan->tanggal_tanam->copy()->startOfDay()->diffInDays(today()) + 1);
-        $phases = config('sawah.phases');
-        $start = 1;
-
-        foreach ($phases as $p) {
-            $end = $start + $p['days'] - 1;
-            if ($day <= $end) {
-                return ['label' => $p['label'], 'tip' => $p['tip'], 'day' => $day - $start + 1, 'total' => $p['days']];
-            }
-            $start = $end + 1;
-        }
-
-        $last = end($phases);
-
-        return ['label' => $last['label'], 'tip' => $last['tip'], 'day' => $last['days'], 'total' => $last['days']];
+        return app(FaseAwalService::class)->status($lahan);
     }
 
     public function tanggalPanjang(): string
@@ -126,10 +108,24 @@ class HalamanTanahService
             'jumlahPerluDitangani' => count($sisi) - $hitung->get('safe', 0),
             'tanggal' => now()->locale('id')->translatedFormat('j M Y · H.i').' WIB',
             'grafikKelembapan' => $this->grafikKelembapan($lahan, $sensorId),
-            'grafikPh' => $this->grafikPh($lahan),
+            'grafikPh' => $this->grafikPh($lahan, $sensorId),
             'riwayatPh' => PhManual::where('lahan_id', $lahan->id)->latest('waktu_ukur')->limit(10)->get(),
             'sisiOpsi' => self::SISI,
         ];
+    }
+
+    /** Kondisi tiap sisi tanpa grafik/riwayat. Dipakai untuk peringatan dan rekomendasi. */
+    public function kondisiSisi(Lahan $lahan): array
+    {
+        $hasil = [];
+
+        foreach (self::SISI as $kunci => $label) {
+            $deviceId = config("sawah.sisi.$kunci");
+            $sensor = $deviceId ? $lahan->sensor()->where('device_id', $deviceId)->first() : null;
+            $hasil[$kunci] = $this->bangunSisi($lahan, $kunci, $label, $sensor);
+        }
+
+        return array_values($hasil);
     }
 
     private function bangunSisi(Lahan $lahan, string $kunci, string $label, ?Sensor $sensor): array
@@ -143,8 +139,24 @@ class HalamanTanahService
             && $terakhir->waktu->gte(now()->subMinutes((int) config('sawah.offline_after_minutes')));
 
         $lembap = $terakhir?->kelembapan;
-        $ph = PhManual::where('lahan_id', $lahan->id)->where('sisi', $kunci)->latest('waktu_ukur')->first();
-        $nilaiPh = $ph?->ph;
+        $manual = PhManual::where('lahan_id', $lahan->id)->where('sisi', $kunci)->latest('waktu_ukur')->first();
+        $phSensor = $sensor
+            ? $lahan->dataSensor()->where('sensor_id', $sensor->id)->where('ph', '>', 0)->where('ph', '<', 14)->latest('waktu')->first()
+            : null;
+
+        // pH manual (alat tusuk) didahulukan bila diukur dalam 24 jam terakhir.
+        // Jika tidak ada, pakai pH dari sensor ESP32 seperti di Beranda.
+        $manualSegar = $manual !== null && $manual->waktu_ukur->gte(now()->subDay());
+        if ($phSensor !== null && ! $manualSegar) {
+            $nilaiPh = (float) $phSensor->ph;
+            $phInfo = 'Sensor · '.$phSensor->waktu->format('d/m H.i');
+        } elseif ($manual !== null) {
+            $nilaiPh = (float) $manual->ph;
+            $phInfo = 'Diukur manual · '.$manual->waktu_ukur->format('d/m H.i');
+        } else {
+            $nilaiPh = null;
+            $phInfo = 'Belum ada data pH';
+        }
 
         $amanL = config('sawah.sensors.kelembapan.safe');
         $amanP = config('sawah.sensors.ph.safe');
@@ -197,9 +209,13 @@ class HalamanTanahService
         return [
             'kunci' => $kunci,
             'nama' => $label,
+            'nilai_kelembapan' => $lembap !== null ? (float) $lembap : null,
+            // ADC 4095 = probe tanah tidak merasakan apa pun (di udara/terlepas), bukan tanah kering.
+            'tidak_terbaca' => $terakhir !== null && $terakhir->adc_tanah !== null && (int) $terakhir->adc_tanah >= 4095,
+            'nilai_ph' => $nilaiPh,
             'kelembapan_teks' => $lembap !== null ? $this->angka($lembap, 0).'%' : '–',
             'ph_teks' => $nilaiPh !== null ? $this->angka($nilaiPh, 1) : '–',
-            'ph_info' => $ph ? 'Diukur manual · '.$ph->waktu_ukur->format('d/m H.i') : 'Belum dicatat',
+            'ph_info' => $phInfo,
             'status' => $status,
             'level' => $level,
             'label_status' => self::LABEL_STATUS[$status],
@@ -240,17 +256,27 @@ class HalamanTanahService
         return $this->buatGrafik($seri, 20, 100, 'H.i');
     }
 
-    private function grafikPh(Lahan $lahan): array
+    private function grafikPh(Lahan $lahan, array $sensorId): array
     {
         $seri = [];
 
         foreach (self::SISI as $kunci => $label) {
-            $seri[$kunci] = PhManual::where('lahan_id', $lahan->id)->where('sisi', $kunci)
+            $manual = PhManual::where('lahan_id', $lahan->id)->where('sisi', $kunci)
                 ->latest('waktu_ukur')->limit(20)->get()
-                ->reverse()->map(fn ($r) => [$r->waktu_ukur->timestamp, (float) $r->ph])->values()->all();
+                ->map(fn ($r) => [$r->waktu_ukur->timestamp, (float) $r->ph])
+                ->toBase(); // koleksi Eloquent kosong tetap bertipe Eloquent; paksa jadi koleksi biasa
+
+            $sensor = $sensorId[$kunci]
+                ? $lahan->dataSensor()->where('sensor_id', $sensorId[$kunci])->where('ph', '>', 0)->where('ph', '<', 14)
+                    ->latest('waktu')->limit(30)->get()
+                    ->map(fn ($r) => [$r->waktu->timestamp, (float) $r->ph])
+                    ->toBase()
+                : collect();
+
+            $seri[$kunci] = $manual->merge($sensor)->sortBy(fn ($p) => $p[0])->values()->all();
         }
 
-        return $this->buatGrafik($seri, 4, 8, 'd/m');
+        return $this->buatGrafik($seri, 4, 8, 'd/m H.i');
     }
 
     /**

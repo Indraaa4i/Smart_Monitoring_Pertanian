@@ -23,7 +23,14 @@
             </form>
         @endif
         @if ($phase)
-            <span class="pill">Hari ke-{{ $phase['day'] }} dari {{ $phase['total'] }} · {{ $phase['label'] }}</span>
+            <span class="pill">{{ $phase['pill'] ?? 'Hari ke-'.$phase['day'].' dari '.$phase['total'].' · '.$phase['label'] }}</span>
         @endif
+        @auth
+            <form method="POST" action="{{ route('logout') }}" class="topbar__user">
+                @csrf
+                <span class="topbar__username">{{ auth()->user()->username }}</span>
+                <button type="submit" class="btn-keluar">Keluar</button>
+            </form>
+        @endauth
     </div>
 </header>
