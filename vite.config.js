@@ -13,6 +13,8 @@ export default defineConfig({
                 'resources/css/smart-sawah-tambahan.css',
                 'resources/js/smart-sawah.js',
                 'resources/js/notifikasi.js',
+                'resources/css/rekomendasi.css',
+                'resources/js/rekomendasi.js',
             ],
             refresh: true,
             fonts: [

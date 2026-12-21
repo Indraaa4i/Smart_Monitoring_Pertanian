@@ -3,129 +3,160 @@
 @section('title', 'Rekomendasi')
 
 @php
-    if (! $adaData) {
-        [$statusUmum, $labelUmum] = ['offline', 'Belum ada data'];
-    } elseif (count($peringatan) > 0) {
-        [$statusUmum, $labelUmum] = ['waspada', 'Perlu dicek'];
-    } else {
-        [$statusUmum, $labelUmum] = ['aman', 'Aman'];
-    }
-
+    $kelas = ['safe' => 'aman', 'warning' => 'perhatian', 'danger' => 'bahaya'];
     $labelStatus = ['lembab' => 'Terlalu lembab', 'kering' => 'Kering', 'asam' => 'Asam', 'basa' => 'Basa', 'normal' => 'Normal'];
 @endphp
 
 @section('content')
-    <div class="page-stack">
-        <section class="page-hero">
-            <h1 class="page-hero__title">Rekomendasi</h1>
-            <p class="page-hero__sub">Saran sederhana untuk merawat sawah hari ini.</p>
+    @vite(['resources/css/rekomendasi.css', 'resources/js/rekomendasi.js'])
+
+    <div class="page-stack rk" data-lahan-id="{{ $lahan->id }}">
+
+        <section class="page-hero rk-hero">
+            <div>
+                <h1 class="page-hero__title">Rekomendasi</h1>
+                <p class="page-hero__sub">Saran tindakan untuk sisi barat dan sisi timur, dari data sensor, pH, cuaca, dan tahap tanam.</p>
+            </div>
+            <span @class(['rk-ringkas', 'rk-ringkas--aman' => $ringkas['perlu'] === 0, 'rk-ringkas--perhatian' => $ringkas['perlu'] > 0])>
+                {{ $ringkas['teks'] }}
+            </span>
         </section>
 
-        <p class="page-note">Saran dibuat dari pembacaan sensor dan batas contoh. Batas aman perlu disesuaikan dengan lahan dan arahan penyuluh.</p>
+        <div class="rk-utama">
 
-        <div class="saran-grid">
-            <article class="panel saran-card">
-                <header class="saran-card__head">
-                    <h2 class="panel__title panel__title--icon">
-                        <x-icon name="clipboard-check" :size="20" />
-                        Saran saat ini
-                    </h2>
-                    <x-status-pill :status="$statusUmum" :label="$labelUmum" />
+            {{-- Kolom kiri: ringkasan per sisi, cuaca, tahap tanam --}}
+            <div class="rk-kiri">
+                @foreach ($sisi as $s)
+                    <article class="card rk-sisi rk-sisi--{{ $kelas[$s['status']] }}">
+                        <header class="rk-sisi__head">
+                            <h2 class="rk-sisi__nama">{{ $s['nama'] }}</h2>
+                            <span class="rk-badge rk-badge--{{ $kelas[$s['status']] }}">{{ $s['label'] }}</span>
+                        </header>
+
+                        <div class="rk-nilai">
+                            <div>
+                                <span class="rk-nilai__label">Kelembapan</span>
+                                <strong class="rk-nilai__angka">{{ $s['kelembapan_teks'] }}</strong>
+                            </div>
+                            <div>
+                                <span class="rk-nilai__label">pH tanah</span>
+                                <strong class="rk-nilai__angka">{{ $s['ph_teks'] }}</strong>
+                                <small class="rk-nilai__info">{{ $s['ph_info'] }}</small>
+                            </div>
+                        </div>
+
+                        <div class="rk-utama-saran">
+                            <span class="rk-nilai__label">Saran utama</span>
+                            <p class="rk-utama-saran__judul">{{ $s['judul_utama'] }}</p>
+                            <p class="rk-utama-saran__teks">{{ $s['ringkas'] }}</p>
+                        </div>
+
+                        <p class="rk-sensor">
+                            <span @class(['rk-dot', 'is-online' => $s['online']])></span>
+                            {{ $s['sensor_status'] }}
+                        </p>
+                    </article>
+                @endforeach
+
+                <x-weather-card :weather="$cuaca" />
+
+                @if ($fase)
+                    <article class="card rk-fase">
+                        <p class="rk-nilai__label">Tahap tanam</p>
+                        <h2 class="rk-fase__judul">{{ $fase['headline'] }}</h2>
+                        <p class="muted">{{ $fase['tip'] }}</p>
+                    </article>
+                @endif
+            </div>
+
+            {{-- Kolom kanan: peta --}}
+            <section class="card rk-peta-kartu" aria-labelledby="judul-peta">
+                <header class="rk-peta-kartu__head">
+                    <div>
+                        <h2 class="card__title" id="judul-peta">Peta rekomendasi lahan</h2>
+                        <p class="muted">{{ $peta['lahan'] }} · klik petak untuk melihat saran</p>
+                    </div>
+                    <button type="button" class="rk-tombol" data-peta-pusat>Pusatkan</button>
                 </header>
 
-                <div class="chip-row">
-                    @foreach ($kondisi as $s)
-                        <span @class(['chip', 'chip--offline' => ! $s['online'], 'chip--aman' => $s['online'] && $s['status'] === 'safe', 'chip--waspada' => $s['online'] && $s['status'] !== 'safe'])>
-                            <x-icon name="droplet" :size="16" />
-                            {{ $s['nama'] }}:
-                            {{ $s['online'] ? $s['kelembapan_teks'].' · pH '.$s['ph_teks'] : 'sensor terputus' }}
-                        </span>
-                    @endforeach
+                <div class="rk-peta">
+                    <div class="rk-peta__ringkas" aria-live="polite">
+                        {{ $ringkas['teks'] }}
+                    </div>
+                    <div id="peta-rekomendasi" class="rk-peta__kanvas"
+                         data-peta="{{ json_encode($peta, JSON_UNESCAPED_UNICODE) }}"
+                         role="img"
+                         aria-label="Peta lahan dengan sisi barat dan sisi timur beserta statusnya"></div>
+                    <p class="rk-peta__galat" hidden>Gambar peta tidak dapat dimuat. Periksa koneksi internet.</p>
                 </div>
 
-                @if (count($peringatan) > 0)
-                    @foreach ($peringatan as $p)
-                        <section class="saran-alert saran-alert--{{ $p['level'] }}">
-                            <h3 class="saran-alert__title">{{ $p['judul'] }}</h3>
-                            <p class="saran-alert__pesan">{{ $p['pesan'] }}</p>
-                            <p class="saran-card__text">{{ $p['ringkas'] }}</p>
-
-                            <ol class="step-list saran-alert__steps">
-                                @foreach ($p['langkah'] as $i => $langkah)
-                                    <li class="step-list__item">
-                                        <span class="step-list__no">{{ $i + 1 }}</span>
-                                        <div>
-                                            <p class="step-list__title">{{ $langkah['judul'] }}</p>
-                                            <p class="step-list__text">{{ $langkah['teks'] }}</p>
-                                        </div>
-                                    </li>
-                                @endforeach
-                            </ol>
-
-                            @if ($p['catatan'])
-                                <p class="saran-card__meta"><x-icon name="info" :size="14" /> {{ $p['catatan'] }}</p>
-                            @endif
-                        </section>
-                    @endforeach
-                @elseif ($adaData)
-                    <h3 class="saran-card__title">Kondisi tanah sesuai batas</h3>
-                    <p class="saran-card__text">Kelembapan dan pH berada dalam batas. Pertahankan kondisi tanah dan tetap periksa sawah secara langsung.</p>
-                @else
-                    <h3 class="saran-card__title">Saran belum dapat dibuat</h3>
-                    <p class="saran-card__text">Tidak apa-apa, Pak Tani. Sambungkan sensor agar kondisi tanah bisa dibaca.</p>
-
-                    <div class="saran-card__steps">
-                        <h4 class="saran-card__steps-title">Dua langkah yang bisa dilakukan</h4>
-                        <ol class="step-list">
-                            <li class="step-list__item">
-                                <span class="step-list__no">1</span>
-                                <div>
-                                    <p class="step-list__title">Periksa daya sensor</p>
-                                    <p class="step-list__text">Pastikan baterai terisi dan sensor menyala.</p>
-                                </div>
-                            </li>
-                            <li class="step-list__item">
-                                <span class="step-list__no">2</span>
-                                <div>
-                                    <p class="step-list__title">Periksa sambungan</p>
-                                    <p class="step-list__text">Pasang ulang sambungan, lalu tunggu pembacaan.</p>
-                                </div>
-                            </li>
-                        </ol>
-                    </div>
+                <ul class="rk-legend">
+                    <li><i class="rk-legend__kotak rk-legend__kotak--aman"></i> Aman</li>
+                    <li><i class="rk-legend__kotak rk-legend__kotak--perhatian"></i> Perlu perhatian</li>
+                    <li><i class="rk-legend__kotak rk-legend__kotak--bahaya"></i> Perlu ditangani</li>
+                </ul>
+                <p class="rk-catatan">Posisi dan ukuran petak pada peta adalah perkiraan dari titik pusat dan luas lahan. Atur koordinat sebenarnya di pengaturan situs.</p>
+                @if (! empty($peta['catatan_koordinat']))
+                    <p class="rk-catatan rk-catatan--galat" role="alert">{{ $peta['catatan_koordinat'] }}</p>
                 @endif
-
-                <p class="saran-card__meta">
-                    <x-icon name="clock" :size="14" />
-                    Diperbarui: {{ now()->format('H.i') }} WIB
-                </p>
-            </article>
-
-            <aside class="panel cuaca-card">
-                <header class="cuaca-card__head">
-                    <h2 class="panel__title">Cuaca pendukung</h2>
-                    <x-icon name="cloud-rain" :size="22" />
-                </header>
-                <p class="cuaca-card__source">Sumber: BMKG</p>
-                <h3 class="cuaca-card__title">Cuaca belum tersedia</h3>
-                <p class="cuaca-card__text">Coba lihat prakiraan BMKG kembali nanti.</p>
-            </aside>
+            </section>
         </div>
 
-        <section class="panel">
-            <div class="panel__row">
-                <h2 class="panel__title">Riwayat rekomendasi</h2>
+        {{-- Rencana tindakan --}}
+        <section class="card" aria-labelledby="judul-tindakan">
+            <header class="card__head">
+                <div>
+                    <h2 class="card__title" id="judul-tindakan">Rencana tindakan hari ini</h2>
+                    <p class="muted">Centang yang sudah dilakukan. Catatan ini hanya tersimpan di perangkat ini untuk hari ini.</p>
+                </div>
+            </header>
+
+            <div class="rk-rencana">
+                @foreach ($sisi as $s)
+                    <div class="rk-rencana__kolom">
+                        <div class="rk-rencana__head">
+                            <h3>{{ $s['nama'] }}</h3>
+                            <span class="muted" data-progres="{{ $s['kunci'] }}"></span>
+                        </div>
+
+                        <ul class="rk-daftar">
+                            @forelse ($s['tindakan'] as $t)
+                                <li @class(['rk-tindakan', 'rk-tindakan--'.$t['level']])>
+                                    <label>
+                                        <input type="checkbox" data-tindakan="{{ $t['id'] }}" data-sisi="{{ $s['kunci'] }}">
+                                        <span>
+                                            <strong>{{ $t['judul'] }}</strong>
+                                            <small>{{ $t['teks'] }}</small>
+                                        </span>
+                                    </label>
+                                </li>
+                            @empty
+                                <li class="muted">Belum ada tindakan untuk sisi ini.</li>
+                            @endforelse
+                        </ul>
+                    </div>
+                @endforeach
             </div>
+        </section>
+
+        {{-- Riwayat --}}
+        <section class="card">
+            <header class="card__head">
+                <div>
+                    <h2 class="card__title">Riwayat rekomendasi</h2>
+                    <p class="muted">Tercatat otomatis saat kondisi tanah berubah.</p>
+                </div>
+            </header>
 
             @if ($riwayat->isEmpty())
                 <div class="empty-state">
-                    <x-icon name="clipboard-check" :size="24" />
+                    <x-icon name="check-circle" :size="24" />
                     <h3 class="empty-state__title">Belum ada rekomendasi</h3>
-                    <p class="empty-state__text">Rekomendasi akan tercatat di sini saat tanah terlalu lembab atau kering, atau pH di luar batas.</p>
+                    <p class="empty-state__text">Rekomendasi tercatat di sini saat tanah terlalu lembab atau kering, atau pH di luar batas.</p>
                 </div>
             @else
-                <div style="overflow-x:auto">
-                    <table class="soil-ph-list">
+                <div class="rk-tabel-bungkus">
+                    <table class="rk-tabel">
                         <thead>
                             <tr><th>Waktu</th><th>Kelembapan</th><th>pH</th><th>Saran</th></tr>
                         </thead>
@@ -133,8 +164,8 @@
                             @foreach ($riwayat as $r)
                                 <tr>
                                     <td>{{ $r->created_at->format('d/m/Y H.i') }}</td>
-                                    <td>{{ $labelStatus[$r->status_kelembapan] ?? $r->status_kelembapan }}</td>
-                                    <td>{{ $labelStatus[$r->status_ph] ?? $r->status_ph }}</td>
+                                    <td><span class="rk-badge rk-badge--{{ $r->status_kelembapan === 'normal' ? 'aman' : 'perhatian' }}">{{ $labelStatus[$r->status_kelembapan] ?? $r->status_kelembapan }}</span></td>
+                                    <td><span class="rk-badge rk-badge--{{ $r->status_ph === 'normal' ? 'aman' : 'perhatian' }}">{{ $labelStatus[$r->status_ph] ?? $r->status_ph }}</span></td>
                                     <td>{{ $r->rekomendasi_pengairan }}</td>
                                 </tr>
                             @endforeach
@@ -148,7 +179,7 @@
             <x-icon name="info" :size="20" />
             <div>
                 <p class="callout__title">Saran bukan perintah</p>
-                <p class="callout__text">Keputusan tetap di tangan petani. Tidak ada kendali irigasi otomatis.</p>
+                <p class="callout__text">Keputusan tetap di tangan petani. Tidak ada kendali irigasi otomatis. Batas dan saran perlu disesuaikan dengan jenis tanaman, kondisi lahan, dan arahan penyuluh.</p>
             </div>
         </section>
     </div>

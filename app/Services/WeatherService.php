@@ -95,6 +95,7 @@ class WeatherService
             'temp' => round((float) $current['t']).'°C',
             'condition' => $current['weather_desc'],
             'icon' => $this->icon($current['weather_desc']),
+            'akan_hujan' => $rain !== null,
             'rain' => $rain
                 ? $rain['weather_desc'].' · '.$rain['at']->format('H.i')
                 : 'Tidak ada hujan diperkirakan hari ini',

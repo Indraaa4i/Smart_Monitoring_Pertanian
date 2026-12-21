@@ -75,6 +75,30 @@ return [
         ],
     ],
 
+    // Penerimaan data lewat ThingSpeak (untuk hosting yang memblokir POST langsung dari ESP32, mis. InfinityFree).
+    // Bila aktif, data dari ThingSpeak ditarik ke data_sensor saat halaman dibuka.
+    'thingspeak' => [
+        'aktif' => (bool) env('THINGSPEAK_AKTIF', false),
+        'jeda_sinkron_detik' => 30,
+        'perangkat' => [
+            // device_id => channel ThingSpeak (isi di .env)
+            env('SAWAH_DEVICE_BARAT', 'sawah-a') => ['channel' => env('TS_BARAT_CHANNEL'), 'read_key' => env('TS_BARAT_READ_KEY')],
+            env('SAWAH_DEVICE_TIMUR', 'sawah-b') => ['channel' => env('TS_TIMUR_CHANNEL'), 'read_key' => env('TS_TIMUR_READ_KEY')],
+        ],
+    ],
+
+    // Peta di halaman Rekomendasi. Sisi barat dan timur digambar sebagai dua petak di sekitar titik pusat.
+    // Isi SAWAH_PETA_LAT dan SAWAH_PETA_LNG di .env dengan koordinat sawah sebenarnya
+    // (Google Maps: klik kanan di sawah, lalu klik angka koordinatnya untuk menyalin).
+    // Boleh berbentuk desimal (-6.4735) atau derajat-menit-detik (6°28'24.6"S); keduanya dibaca otomatis.
+    // Ukuran petak diperkirakan dari luas_lahan (hektar). Untuk bentuk persis, isi 'poligon' dengan
+    // daftar titik [lat, lng] (minimal 3 titik) untuk tiap sisi.
+    'peta' => [
+        'pusat' => [env('SAWAH_PETA_LAT', -6.4030), env('SAWAH_PETA_LNG', 108.2700)],
+        'zoom' => (int) env('SAWAH_PETA_ZOOM', 18),
+        'poligon' => ['barat' => null, 'timur' => null],
+    ],
+
     // Notifikasi (toast kanan atas): cek ke server tiap interval_detik; peringatan yang sama
     // tidak ditampilkan lagi sebelum cooldown_menit lewat (selama masalahnya belum berubah).
     'peringatan' => [

@@ -6,6 +6,7 @@ use App\Http\Controllers\FaseAwalController;
 use App\Http\Controllers\FaseTanamController;
 use App\Http\Controllers\KondisiTanahController;
 use App\Http\Controllers\PeringatanController;
+use App\Http\Middleware\SinkronSensor;
 use App\Http\Controllers\RekomendasiController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,7 +17,7 @@ Route::middleware('guest')->group(function () {
 });
 
 // Semua halaman lain wajib login
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', SinkronSensor::class])->group(function () {
     Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
     // Notifikasi peringatan tanah (JSON, dipanggil berkala oleh toast)
